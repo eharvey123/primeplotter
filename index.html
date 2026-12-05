@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        document.querySelector('meta[name="color-scheme"]').content =
+          localStorage.getItem('color-scheme') ?? 'light dark';
+      } catch {}
+    </script>
+    <title>PrimePlotter — Prime Differences Down to 1 Number</title>
+    <meta
+      name="description"
+      content="Explore iterated differences between prime numbers — differences of differences all the way down to a single apex value (Gilbreath's Conjecture and exact BigInt signed finite differences)."
+    />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <a href="#triangle-workspace" class="skip-link visually-hidden">Skip to triangle canvas</a>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">Δ</div>
+        <div class="brand-titles">
+          <h1>PrimePlotter</h1>
+          <span class="brand-subtitle">Iterated Prime Differences · All the Way Down to 1 Number</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button
+          type="button"
+          id="btn-open-guide"
+          class="btn-subtle"
+          aria-haspopup="dialog"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+          Math Guide
+        </button>
+
+        <button
+          type="button"
+          id="btn-theme-toggle"
+          class="btn-ghost theme-toggle"
+          title="Switch color theme"
+        >
+          <span class="icon-to-light">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <span class="visually-hidden">Switch to light theme</span>
+          </span>
+          <span class="icon-to-dark">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <span class="visually-hidden">Switch to dark theme</span>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <!-- Left Controls Panel -->
+      <aside class="sidebar sidebar-left" aria-label="Sequence and display controls">
+        <section class="panel-section">
+          <h2 class="section-heading">Difference Rule</h2>
+          <div class="segmented" role="group" aria-label="Difference calculation mode">
+            <button type="button" id="mode-absolute" class="seg-btn" aria-pressed="true">
+              |b − a| Abs
+            </button>
+            <button type="button" id="mode-signed" class="seg-btn" aria-pressed="false">
+              b − a Signed
+            </button>
+          </div>
+          <p id="mode-hint" class="micro-note">
+            Absolute gaps (Gilbreath’s triangle). Starting from 2, every row is conjectured to begin with 1.
+          </p>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="section-heading">Prime Sequence</h2>
+
+          <div class="control-block">
+            <div class="control-header">
+              <label for="count-slider">Prime Count (N)</label>
+              <div class="num-input-wrap">
+                <label for="count-number" class="visually-hidden">Exact prime count</label>
+                <input
+                  id="count-number"
+                  type="number"
+                  class="num-input"
+                  min="2"
+                  max="1000"
+                  value="16"
+                />
+              </div>
+            </div>
+            <input id="count-slider" type="range" min="2" max="1000" value="16" step="1" />
+            <div class="chip-row" role="group" aria-label="Quick prime count presets">
+              <button type="button" class="chip-btn" data-quick-count="12">12</button>
+              <button type="button" class="chip-btn" data-quick-count="16" aria-pressed="true">16</button>
+              <button type="button" class="chip-btn" data-quick-count="32">32</button>
+              <button type="button" class="chip-btn" data-quick-count="100">100</button>
+              <button type="button" class="chip-btn" data-quick-count="300">300</button>
+              <button type="button" class="chip-btn" data-quick-count="600">600</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-header">
+              <label for="start-slider">Start Prime</label>
+              <span id="start-prime-pill" class="prime-value-pill">p₁ = 2</span>
+            </div>
+            <input id="start-slider" type="range" min="1" max="500" value="1" step="1" />
+            <div class="control-header">
+              <label for="start-index-number" class="micro-note">Index k</label>
+              <div class="num-input-wrap">
+                <input
+                  id="start-index-number"
+                  type="number"
+                  class="num-input"
+                  min="1"
+                  max="10000"
+                  value="1"
+                />
+              </div>
+            </div>
+            <div class="control-header">
+              <label for="jump-prime-value" class="micro-note">Jump ≥ value</label>
+              <div class="num-input-wrap">
+                <input
+                  id="jump-prime-value"
+                  type="number"
+                  class="num-input"
+                  min="2"
+                  max="100000"
+                  value="2"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="section-heading">Discoveries &amp; Presets</h2>
+          <div id="presets-container" class="presets-grid"></div>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="section-heading">Color &amp; Overlays</h2>
+
+          <div class="control-block">
+            <label for="color-scheme-select" class="micro-note">Color Mapping</label>
+            <select id="color-scheme-select" class="select-input">
+              <option value="spectrum" selected>Value Spectrum (Gold 1s)</option>
+              <option value="parity">Parity (0 / Odd / Even)</option>
+              <option value="zeros">Zero Cascades</option>
+              <option value="heat">Magnitude Heat (Log)</option>
+            </select>
+          </div>
+
+          <div class="control-block">
+            <label for="numbers-mode-select" class="micro-note">Cell Numbers</label>
+            <select id="numbers-mode-select" class="select-input">
+              <option value="auto" selected>Auto (when zoomed in)</option>
+              <option value="always">Show aggressively</option>
+              <option value="off">Color tiles only</option>
+            </select>
+          </div>
+
+          <label class="toggle-row" for="toggle-cones">
+            <span>Highlight lineage cones</span>
+            <input id="toggle-cones" type="checkbox" checked />
+          </label>
+        </section>
+      </aside>
+
+      <!-- Main Pyramid Canvas Workspace -->
+      <main id="triangle-workspace" class="workspace" tabindex="-1">
+        <div
+          id="canvas-toolbar"
+          class="workspace-toolbar"
+          role="toolbar"
+          focusgroup="toolbar wrap"
+          aria-label="Cascade playback and pyramid viewport controls"
+          aria-controls="triangle-canvas"
+        >
+          <div class="toolbar-group" role="group" aria-label="Cascade animation">
+            <button type="button" id="btn-play" class="btn-primary btn-xs">
+              ▶ Animate
+            </button>
+            <button
+              type="button"
+              id="btn-step-back"
+              class="btn-subtle btn-xs"
+              aria-label="Step back one difference row"
+              title="Step back one row"
+            >
+              Δ⁻
+            </button>
+            <button
+              type="button"
+              id="btn-step-fwd"
+              class="btn-subtle btn-xs"
+              aria-label="Step forward one difference row"
+              title="Step forward one row"
+            >
+              Δ⁺
+            </button>
+            <div class="depth-scrubber-wrap">
+              <label for="depth-slider" class="visually-hidden">Visible difference depth</label>
+              <input id="depth-slider" type="range" min="0" max="15" value="15" step="1" />
+              <span id="depth-readout" class="depth-readout">Δ15 / 15</span>
+            </div>
+            <label for="speed-select" class="visually-hidden">Playback speed</label>
+            <select id="speed-select" class="select-input speed-select" title="Animation speed">
+              <option value="420">0.5×</option>
+              <option value="200" selected>1×</option>
+              <option value="85">2.5×</option>
+              <option value="24">Fast</option>
+            </select>
+          </div>
+
+          <span class="toolbar-sep" role="separator" aria-orientation="vertical"></span>
+
+          <div class="toolbar-group" role="group" aria-label="Zoom and navigation">
+            <button type="button" id="btn-zoom-out" class="btn-subtle btn-xs" aria-label="Zoom out" title="Zoom out (−)">
+              −
+            </button>
+            <button type="button" id="btn-zoom-in" class="btn-subtle btn-xs" aria-label="Zoom in" title="Zoom in (+)">
+              +
+            </button>
+            <button type="button" id="btn-fit" class="btn-subtle btn-xs" title="Fit full pyramid (F)">
+              Fit
+            </button>
+            <button type="button" id="btn-apex" class="btn-subtle btn-xs" title="Jump to single Apex number (A)">
+              Apex
+            </button>
+          </div>
+
+          <span class="toolbar-sep" role="separator" aria-orientation="vertical"></span>
+
+          <div class="toolbar-group" role="group" aria-label="Export">
+            <button type="button" id="btn-copy-rows" class="btn-ghost btn-xs" title="Copy triangle rows as CSV text">
+              Copy CSV
+            </button>
+            <button type="button" id="btn-save-png" class="btn-ghost btn-xs" title="Download PNG snapshot">
+              PNG
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas
+            id="triangle-canvas"
+            role="img"
+            aria-label="Interactive inverted pyramid of prime numbers and their iterated differences tapering down to one apex number"
+          ></canvas>
+
+          <div class="canvas-hud-top" aria-live="off">
+            <div id="hover-hud" class="hud-pill">
+              Click any cell to trace lineage · Double-click any Row 0 prime to perturb
+            </div>
+          </div>
+
+          <div id="canvas-legend" class="canvas-legend" aria-label="Color scale legend"></div>
+
+          <div class="canvas-hint-corner">
+            Scroll to zoom · Drag to pan · Arrows to step
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Inspector & Analytics Panel -->
+      <aside class="sidebar sidebar-right" aria-label="Cell inspector and analytics">
+        <section class="panel-section">
+          <div id="apex-summary"></div>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="section-heading">Cell &amp; Lineage Inspector</h2>
+          <div id="cell-inspector" class="inspector-box"></div>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="section-heading">
+            <span>Apex Sweep A(N)</span>
+            <span class="micro-label">Click to inspect</span>
+          </h2>
+          <div class="chart-frame">
+            <canvas
+              id="apex-chart"
+              class="chart-canvas"
+              role="img"
+              aria-label="Chart of final single apex number across triangle sizes from 2 to N primes"
+            ></canvas>
+            <p class="chart-caption">
+              Shows the final single number produced by taking the first 2…N primes (the triangle’s left edge).
+            </p>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="section-heading">Row Decay &amp; Distribution</h2>
+          <div class="chart-frame">
+            <canvas
+              id="decay-chart"
+              class="chart-canvas"
+              role="img"
+              aria-label="Chart of zero percentage and maximum difference magnitude across rows"
+            ></canvas>
+          </div>
+          <div id="histogram-container"></div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Native Modal Dialog: Math Guide -->
+    <dialog id="guide-dialog" closedby="any" aria-labelledby="guide-title">
+      <div class="dialog-inner">
+        <div class="dialog-header">
+          <h1 id="guide-title">Differences of Differences of Primes</h1>
+          <form method="dialog">
+            <button type="submit" class="btn-ghost btn-xs" value="close" autofocus>Close</button>
+          </form>
+        </div>
+
+        <div class="dialog-body">
+          <p>
+            Start with <strong>N consecutive primes</strong> in Row 0. Each next row replaces every adjacent pair with their difference, shrinking by one number per step until — after <strong>N − 1</strong> steps — only <strong>one single Apex number</strong> remains at the bottom tip.
+          </p>
+
+          <h2>1. Absolute Differences — Gilbreath’s Conjecture</h2>
+          <p>
+            When taking <code>|b − a|</code> starting at <code>p₁ = 2</code>, Row 1 starts with <code>|3 − 2| = 1</code> and every remaining entry is <em>even</em> (since all primes &gt; 2 are odd). Because the difference of two even numbers is even, the interior stays even and collapses rapidly into swirling triangles of <code>0</code>s and <code>2</code>s.
+          </p>
+          <p>
+            <strong>Gilbreath’s Conjecture</strong> (1958, earlier observed by François Proth in 1878) claims that the very first entry of <em>every</em> difference row — and therefore the final single Apex number for any <code>N ≥ 2</code> — is <strong>always 1</strong>. It has been verified beyond 10¹³ primes, yet remains an unsolved problem in number theory!
+          </p>
+          <p>
+            Try shifting <strong>Start Prime</strong> to <code>p₂ = 3</code> or double-clicking <code>2</code> to change it to <code>1</code>: the moment the lone even prime disappears, the Apex breaks free from 1.
+          </p>
+
+          <h2>2. Signed Forward Differences (b − a)</h2>
+          <p>
+            Without absolute values, alternating gaps amplify exponentially via Pascal’s alternating binomial weights:
+            <code>Δʳ a₀ = Σ (−1)ʳ⁻ʲ C(r, j) aⱼ</code>. PrimePlotter computes signed mode using exact arbitrary-precision <code>BigInt</code> arithmetic so even 60-digit apex values stay 100% exact.
+          </p>
+
+          <h2>Keyboard Shortcuts</h2>
+          <div class="kbd-grid">
+            <div class="kbd-item"><span>Animate / Pause</span><kbd>Space</kbd></div>
+            <div class="kbd-item"><span>Step selected cell</span><kbd>← ↑ ↓ →</kbd></div>
+            <div class="kbd-item"><span>Fit full pyramid</span><kbd>F</kbd></div>
+            <div class="kbd-item"><span>Focus final Apex</span><kbd>A</kbd></div>
+            <div class="kbd-item"><span>Zoom in / out</span><kbd>+</kbd> / <kbd>−</kbd></div>
+            <div class="kbd-item"><span>Clear selection</span><kbd>Esc</kbd></div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Native Modal Dialog: Edit Row 0 Prime Cell -->
+    <dialog id="edit-cell-dialog" closedby="any" aria-labelledby="edit-cell-title">
+      <form method="dialog" class="dialog-inner" id="edit-cell-form">
+        <div class="dialog-header">
+          <h1 id="edit-cell-title">Perturb Row 0 Value</h1>
+          <button type="submit" class="btn-ghost btn-xs" value="cancel">Cancel</button>
+        </div>
+        <p id="edit-cell-desc" class="dialog-body"></p>
+        <div class="edit-field-row">
+          <label for="edit-cell-input">Replacement integer</label>
+          <input id="edit-cell-input" type="number" step="1" required autofocus />
+        </div>
+        <div class="dialog-actions">
+          <button type="submit" class="btn-ghost" value="reset">Restore Original Prime</button>
+          <button type="submit" class="btn-primary" value="apply">Apply Perturbation</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Centralized polite live region outside toolbars -->
+    <p id="live-status" role="status" class="visually-hidden"></p>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
